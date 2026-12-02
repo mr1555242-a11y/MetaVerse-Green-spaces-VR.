@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MetaVerse GreenSpaces VR — Ecological Restoration Simulator</title>
+  <style>
+    :root {
+      --bg: #071310;
+      --card: #0e221d;
+      --card-2: #143029;
+      --text: #ecfdf5;
+      --muted: #99c2b5;
+      --accent: #10b981;
+      --accent-2: #38bdf8;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: rgba(255, 255, 255, 0.09);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .container { max-width: 740px; margin: 0 auto; }
+    .header {
+      background: linear-gradient(135deg, #133b31, #091814);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      margin-bottom: 8px;
+    }
+    h1 { margin: 0 0 6px; font-size: 21px; }
+    .sub { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+    /* Visual Biome Viewport */
+    .viewport {
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      transition: background 0.6s ease;
+      background: linear-gradient(180deg, #451a03 0%, #291509 100%);
+    }
+    .viewport.stage-1 { background: linear-gradient(180deg, #3f2e10 0%, #1c2414 100%); }
+    .viewport.stage-2 { background: linear-gradient(180deg, #134e4a 0%, #0f291e 100%); }
+    .viewport.stage-3 { background: linear-gradient(180deg, #065f46 0%, #062c22 100%); }
+
+    .biome-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .status-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+    }
+    .biome-scene {
+      font-size: 26px;
+      letter-spacing: 4px;
+      margin: 10px 0;
+      min-height: 36px;
+    }
+    .biome-desc {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #f0fdf4;
+    }
+
+    /* Metrics Grid */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 540px) {
+      .metrics { grid-template-columns: repeat(4, 1fr); }
+    }
+    .metric {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .metric .label { font-size: 11px; color: var(--muted); }
+    .metric .val { font-size: 18px; font-weight: 700; margin-top: 4px; }
+
+    /* Controls */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .panel h2 { margin: 0 0 10px; font-size: 15px; }
+    .action-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .action-title { font-size: 14px; font-weight: 600; }
+    .action-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #041f17;
+      background: var(--accent);
+      white-space: nowrap;
+    }
+    button.done { background: #34d399; }
+    button:disabled { opacity: 0.65; cursor: default; }
+    button.reset-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      padding: 6px 10px;
+    }
+    .telemetry {
+      background: #040d0b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      max-height: 160px;
+      overflow-y: auto;
+      color: #a7f3d0;
+    }
+    .telemetry div { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="badge">Meta VR Start Developer Competition 2026 • Interactive Simulation</div>
+      <h1>MetaVerse GreenSpaces VR</h1>
+      <p class="sub">Spatial computing &amp; AI ecological restoration simulator: Transform degraded terrain into a thriving ecosystem step by step.</p>
+    </div>
+
+    <div class="viewport" id="biomeViewport">
+      <div class="biome-header">
+        <span class="status-pill" id="ecoStatus" style="color: #fca5a5;">Ecosystem Status: Stressed</span>
+        <span class="status-pill" id="habitatBal" style="color: #fcd34d;">Habitat Balance: Critical</span>
+      </div>
+      <div class="biome-scene" id="biomeIcons">🏜️ 🌵 ☀️</div>
+      <div class="biome-desc" id="biomeDesc">
+        <strong>Stage 0 — Degraded Landscape:</strong> Parched, cracked earth with sparse shrubs. Soil moisture is critically low at 15% and green coverage is at 1%.
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="label">Hydration Level</div>
+        <div class="val" id="hydVal" style="color: var(--accent-2);">40%</div>
+      </div>
+      <div class="metric">
+        <div class="label">Soil Moisture</div>
+        <div class="val" id="soilVal">15%</div>
+      </div>
+      <div class="metric">
+        <div class="label">Green Coverage</div>
+        <div class="val" id="greenVal">1%</div>
+      </div>
+      <div class="metric">
+        <div class="label">Temperature</div>
+        <div class="val" id="tempVal">25°C</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0;">XR Restoration Interventions</h2>
+        <button class="reset-btn" onclick="resetSim()">Reset Biome</button>
+      </div>
+
+      <div class="action-item">
+        <div>
+          <div class="action-title">1. Plant Native Saplings</div>
+          <div class="action-meta">Establishes root systems &amp; lifts hydration from 40% → 55%</div>
+        </div>
+        <button id="step1" onclick="applyStep(1)">Execute</button>
+      </div>
+
+      <div class="action-item">
+        <div>
+          <div class="action-title">2. Activate Rainfall &amp; Stream Flow</div>
+          <div class="action-meta">Restores water table &amp; pushes hydration from 55% → 95%</div>
+        </div>
+        <button id="step2" onclick="applyStep(2)" disabled>Execute</button>
+      </div>
+
+      <div class="action-item">
+        <div>
+          <div class="action-title">3. Unlock Canopy &amp; Biodiversity</div>
+          <div class="action-meta">Reaches 100% hydration, optimal water/air quality &amp; wildlife</div>
+        </div>
+        <button id="step3" onclick="applyStep(3)" disabled>Execute</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Live Ecological Telemetry &amp; Spatial Log</h2>
+      <div class="telemetry" id="logBox">
+        <div>[XR-ENGINE] Initialized degraded terrain (25°C, 15% moisture, 1% green cover).</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function logEvent(msg) {
+      const box = document.getElementById('logBox');
+      const time = new Date().toLocaleTimeString();
+      const div = document.createElement('div');
+      div.textContent = `[${time}] ${msg}`;
+      box.prepend(div);
+    }
+
+    function applyStep(step) {
+      const vp = document.getElementById('biomeViewport');
+      const btn = document.getElementById('step' + step);
+      btn.textContent = 'Completed';
+      btn.classList.add('done');
+      btn.disabled = true;
+
+      if (step === 1) {
+        vp.className = 'viewport stage-1';
+        document.getElementById('hydVal').textContent = '55%';
+        document.getElementById('soilVal').textContent = '48%';
+        document.getElementById('greenVal').textContent = '38%';
+        document.getElementById('tempVal').textContent = '24°C';
+        document.getElementById('ecoStatus').textContent = 'Ecosystem Status: Recovering';
+        document.getElementById('ecoStatus').style.color = '#fde047';
+        document.getElementById('habitatBal').textContent = 'Habitat Balance: Stabilizing';
+        document.getElementById('biomeIcons').textContent = '🌱 🌿 🪴 🌤️';
+        document.getElementById('biomeDesc').innerHTML =
+          '<strong>Stage 1 — Early Stabilization:</strong> Young saplings take root in the soil, reducing erosion and lifting hydration to 55%.';
+        document.getElementById('step2').disabled = false;
+        logEvent('[INTERVENTION] Native saplings planted. Hydration 40% → 55%, Green Coverage 1% → 38%.');
+      } else if (step === 2) {
+        vp.className = 'viewport stage-2';
+        document.getElementById('hydVal').textContent = '95%';
+        document.getElementById('soilVal').textContent = '76%';
+        document.getElementById('greenVal').textContent = '74%';
+        document.getElementById('tempVal').textContent = '22.5°C';
+        document.getElementById('ecoStatus').textContent = 'Ecosystem Status: Flourishing';
+        document.getElementById('ecoStatus').style.color = '#6ee7b7';
+        document.getElementById('habitatBal').textContent = 'Habitat Balance: High';
+        document.getElementById('biomeIcons').textContent = '🌳 🌲 🌧️ 🏞️ 💧';
+        document.getElementById('biomeDesc').innerHTML =
+          '<strong>Stage 2 — Forest Canopy &amp; Water Return:</strong> Refreshing rain falls and a clear stream flows gently through growing trees (95% hydration).';
+        document.getElementById('step3').disabled = false;
+        logEvent('[INTERVENTION] Rainfall & stream flow restored. Hydration 55% → 95%, Soil Moisture → 76%.');
+      } else if (step === 3) {
+        vp.className = 'viewport stage-3';
+        document.getElementById('hydVal').textContent = '100%';
+        document.getElementById('soilVal').textContent = '88%';
+        document.getElementById('greenVal').textContent = '96%';
+        document.getElementById('tempVal').textContent = '21°C';
+        document.getElementById('ecoStatus').textContent = 'Ecosystem Status: Thriving';
+        document.getElementById('ecoStatus').style.color = '#34d399';
+        document.getElementById('habitatBal').textContent = 'Habitat Balance: Optimal';
+        document.getElementById('habitatBal').style.color = '#34d399';
+        document.getElementById('biomeIcons').textContent = '🌲 🌳 🏞️ 🐟 🌸 🦋';
+        document.getElementById('biomeDesc').innerHTML =
+          '<strong>Stage 3 — Thriving Ecosystem (100% Hydration):</strong> Habitat Balance is Optimal with strong Water Quality, Air Purity, and Biodiversity—colorful fish swim in the stream, flowers bloom, and a blue butterfly rests on a purple blossom.';
+        logEvent('[MILESTONE] 100% Hydration reached! Habitat Balance: Optimal | Ecosystem Status: Thriving.');
+      }
+    }
+
+    function resetSim() {
+      const vp = document.getElementById('biomeViewport');
+      vp.className = 'viewport';
+      document.getElementById('hydVal').textContent = '40%';
+      document.getElementById('soilVal').textContent = '15%';
+      document.getElementById('greenVal').textContent = '1%';
+      document.getElementById('tempVal').textContent = '25°C';
+      document.getElementById('ecoStatus').textContent = 'Ecosystem Status: Stressed';
+      document.getElementById('ecoStatus').style.color = '#fca5a5';
+      document.getElementById('habitatBal').textContent = 'Habitat Balance: Critical';
+      document.getElementById('habitatBal').style.color = '#fcd34d';
+      document.getElementById('biomeIcons').textContent = '🏜️ 🌵 ☀️';
+      document.getElementById('biomeDesc').innerHTML =
+        '<strong>Stage 0 — Degraded Landscape:</strong> Parched, cracked earth with sparse shrubs. Soil moisture is critically low at 15% and green coverage is at 1%.';
+
+      for (let i = 1; i <= 3; i++) {
+        const b = document.getElementById('step' + i);
+        b.textContent = 'Execute';
+        b.classList.remove('done');
+        b.disabled = (i !== 1);
+      }
+      logEvent('[XR-ENGINE] Biome reset to initial degraded state.');
+    }
+  </script>
+</body>
+</html>
